@@ -345,7 +345,7 @@
       "wave": 8,
       "repo": "https://opencost.github.io/opencost-helm-chart",
       "chart": "opencost",
-      "version": "2.5.34",
+      "version": "2.5.35",
       "values": "base/opencost.yaml"
     }
   ]
