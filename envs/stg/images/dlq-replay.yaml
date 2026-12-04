@@ -4,5 +4,5 @@
 # envs/stg/dlq-replay.yaml when there is one.
 image:
   repository: ghcr.io/anhnvcoder/svp-backend/dlq-replay
-  tag: "5691c9bd1148"
-  digest: "sha256:c18e400a483d1cebba15e688290eace37ffeb31887b9d5557afceb655cfb5169"
+  tag: "4cc5996926a2"
+  digest: "sha256:06fc68e6712de8157aa272fe4b82fa14379ab05706f6f63d2086027915409971"
