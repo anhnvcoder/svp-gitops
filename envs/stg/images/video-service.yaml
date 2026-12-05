@@ -4,5 +4,5 @@
 # envs/stg/video-service.yaml when there is one.
 image:
   repository: ghcr.io/anhnvcoder/svp-backend/video-service
-  tag: "56e514ccf10b"
-  digest: "sha256:37e9ed53426e1657698076e29dbfd8ddea13b5e196856ed81e3b64eb1a042161"
+  tag: "fede4081609f"
+  digest: "sha256:49f10ab5cea5d1607a7a17d3887acde2ab4a30986e2bdcef834100b541e9e068"

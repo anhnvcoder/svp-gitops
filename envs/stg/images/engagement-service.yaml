@@ -4,5 +4,5 @@
 # base/services/engagement-service.yaml and envs/stg/engagement-service.yaml when there is one.
 image:
   repository: ghcr.io/anhnvcoder/svp-backend/engagement-service
-  tag: "56e514ccf10b"
-  digest: "sha256:76bf1b5d53cd6ecf724701a0acf88bd7d91b705771417528697622f89989dcf4"
+  tag: "fede4081609f"
+  digest: "sha256:f28759f3b6c88d880bbc8464abdf6492ed992c04f79db895b9d22456544f52be"
