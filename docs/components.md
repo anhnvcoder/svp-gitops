@@ -704,9 +704,10 @@ Helm thay một danh sách cả khối, nên danh sách này là danh sách plug
 ## Kyverno
 
 Kyverno (chart `kyverno` của `kyverno.github.io/kyverno/`), release `kyverno` ở namespace `kyverno`, wave 2 của `argocd/apps/components.json`:
-admission controller, cái kiểm chữ ký và attestation `vuln` của mọi image mà pod của namespace `svp` chạy, reports controller (PolicyReport
-của chế độ Audit trên đường dev), và CRD. Chính các policy là chart `deploy/helm/svp-policy` (wave 3), trước mọi pod của `svp` (wave 7):
-ba ImageValidatingPolicy chung tiền tố `svp-images`, mỗi cái một phép kiểm với webhook riêng, và API server gọi các webhook đó song song:
+admission controller, cái kiểm chữ ký, attestation `vuln` và, khi env bật `requireProvenance`, provenance của mọi image
+mà pod của namespace `svp` chạy, reports controller (PolicyReport của chế độ Audit trên đường dev), và CRD. Chính các policy
+là chart `deploy/helm/svp-policy` (wave 3), trước mọi pod của `svp` (wave 7): ba ImageValidatingPolicy chung tiền tố `svp-images`,
+mỗi cái một phép kiểm với webhook riêng, và API server gọi các webhook đó song song:
 
 - `svp-images-sig`: mọi image của pod là `<tên>[:<tag>]@sha256:<digest>` của một nguồn phát hành, có chữ ký keyless của workflow nguồn đó.
 - `svp-images-vuln`: attestation `vuln` ký bởi workflow nguồn, đủ hai nền tảng, không lỗ hổng CRITICAL, bản quét chưa quá hạn.

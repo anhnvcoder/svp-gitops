@@ -1,7 +1,7 @@
 # Kyverno (chart kyverno of https://kyverno.github.io/kyverno/, its version in argocd/apps/components.json, where
 # Renovate raises it), release kyverno in namespace kyverno, wave 2 there: the admission controller, which verifies the
-# signature and the vuln attestation of every image a pod of namespace svp runs, the reports controller, and the CRDs.
-# The image policies themselves are chart deploy/helm/svp-policy (wave 3).
+# signature, vuln attestation and, where an env enables it, build provenance of every image a pod of namespace svp runs,
+# the reports controller, and the CRDs. Policies per check (svp-images-sig, -vuln, -prov): chart svp-policy (wave 3).
 
 # Design notes: docs/components.md.
 
