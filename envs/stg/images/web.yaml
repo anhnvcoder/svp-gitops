@@ -4,5 +4,5 @@
 # envs/stg/web.yaml when there is one.
 image:
   repository: ghcr.io/anhnvcoder/svp-frontend/web
-  tag: "efbab655b2f1"
-  digest: "sha256:d55207c73ce39a7c9261c16a6125ec63bcf9fcdc3c5f828047248f3576d3d034"
+  tag: "d3529ea2f89c"
+  digest: "sha256:b45c6714f332693da8416f74608c4c95344d00467909b3ae3134dcab36162ec0"
