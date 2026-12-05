@@ -28,8 +28,9 @@ notifications:
     service.telegram: |
       token: $telegram-token
   # Each template holds the commit status (github) and the message (telegram); a service reads only its own part.
-  # The root has one source, svp-gitops at the branch it follows, so the default repoURL of a status is right; its
-  # revision is the commit being synced (operation) while running, then the one the sync applied.
+  # The root has one source, svp-gitops at the branch it follows, so the default repoURL of a status is right. Running
+  # and failed write on the commit of the sync, deployed and degraded on the one the root is at (sync.revision), which
+  # follows the branch also when a commit leaves the root's own render unchanged and so starts no sync of the root.
   templates:
     template.svp-sync-running: |
       github:
@@ -38,8 +39,9 @@ notifications:
           state: pending
           label: "argocd/{{.app.spec.source.helm.valuesObject.env}}"
     template.svp-deployed: |
-      message: "{{.app.spec.source.helm.valuesObject.env}}: Argo CD deployed {{.app.status.operationState.syncResult.revision | trunc 12}} of svp-gitops, every Application Healthy."
+      message: "{{.app.spec.source.helm.valuesObject.env}}: Argo CD deployed {{.app.status.sync.revision | trunc 12}} of svp-gitops, every Application Healthy."
       github:
+        revisionPath: "{{.app.status.sync.revision}}"
         status:
           state: success
           label: "argocd/{{.app.spec.source.helm.valuesObject.env}}"
@@ -56,23 +58,24 @@ notifications:
         status:
           state: failure
           label: "argocd/{{.app.spec.source.helm.valuesObject.env}}"
-  # Once per revision, so a resync of the same commit does not write the status or send the message again.
+  # Running and failed once per revision, so a resync of the same commit writes neither again. Deployed and Degraded
+  # each time their condition turns true after a finished sync: the newest status of a commit follows the root's health
+  # (success again after seconds of Degraded) and a sync that leaves the root Degraded writes failure on its commit.
+  # Deployed waits for Synced, so a commit the root has not synced yet gets none; a resync writes the same state again.
   triggers:
     trigger.on-sync-running: |
       - when: app.status.operationState != nil and app.status.operationState.phase in ['Running']
         oncePer: app.status.operationState.operation.sync.revision
         send: [svp-sync-running]
     trigger.on-deployed: |
-      - when: app.status.operationState != nil and app.status.operationState.phase in ['Succeeded'] and app.status.health.status == 'Healthy'
-        oncePer: app.status.operationState.syncResult.revision
+      - when: app.status.operationState != nil and app.status.operationState.phase in ['Succeeded'] and app.status.sync.status == 'Synced' and app.status.health.status == 'Healthy'
         send: [svp-deployed]
     trigger.on-sync-failed: |
       - when: app.status.operationState != nil and app.status.operationState.phase in ['Error', 'Failed']
         oncePer: app.status.operationState.syncResult.revision
         send: [svp-sync-failed]
     trigger.on-health-degraded: |
-      - when: app.status.health.status == 'Degraded'
-        oncePer: app.status.sync.revision
+      - when: app.status.operationState != nil and app.status.operationState.phase in ['Succeeded'] and app.status.health.status == 'Degraded'
         send: [svp-degraded]
   subscriptions:
     - recipients:

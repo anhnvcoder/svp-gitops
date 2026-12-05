@@ -182,6 +182,23 @@ Chi tiết thêm:
 - Cái báo là riêng root `svp-root`: nó chỉ Healthy khi mọi wave của các con đã sync và Healthy, nên một commit status `argocd/<env>` cho
   mỗi commit của svp-gitops cho biết cả môi trường đã lên chưa, thay vì một status cho mỗi Application. Bootstrap gắn nhãn
   `svp.io/notify=root` cho root, cái mà subscription chọn.
+- Status mới nhất của một commit theo health của root. Sync đang chạy (`pending`) và sync lỗi (`failure`) gửi một lần
+  mỗi revision (`oncePer`) lên commit của sync, nên resync cùng commit không gửi lại. Sau một sync xong (`Succeeded`),
+  root `Synced` và `Healthy` gửi `success`, root `Degraded` gửi `failure`, cả hai lên commit mà root đang ở
+  (`status.sync.revision`); hai trigger này không có `oncePer`, nên gửi lại mỗi lần điều kiện chuyển từ sai sang đúng:
+  - root `Degraded` vài giây rồi `Healthy` lại ở cùng commit: `success` đè `failure`;
+  - `Degraded` kéo dài: giữ `failure` (cảnh báo `ArgoCDApplicationDegraded` page riêng);
+  - sync của commit mới để root vẫn `Degraded`: commit mới nhận `failure`, không kẹt ở `pending`;
+  - commit không đổi render của chính root (`base/`, `platforms/`, `argocd/apps/`, env khác): root dời tới nó mà không
+    sync, các con sync nó. Root lắc `Degraded` rồi `Healthy` thì commit đó nhận `failure` rồi `success`; root giữ
+    `Healthy` suốt thì commit đó không có status nào, và promote prd từ chối nó;
+  - root vừa `Healthy` đúng lúc thấy commit kế, trước khi sync commit đó: root chưa `Synced`, nên commit chưa sync
+    không nhận `success`.
+
+  Cái giá: resync cùng commit hay root lắc `Healthy`–`Progressing` ghi lại `success` cùng state, mỗi lần `Degraded`
+  gửi lại tin Telegram. Promote prd đọc status mới nhất này (`promote_stg_evidence` của `deploy/ci/common.sh` ở repo
+  code). Phép kiểm `deploy/ci/argocd-notify-check.sh` của repo code (bước 4 của `gitops-check.sh`) chạy các ca của nó
+  bằng CLI Argo CD ghim ở `base/argo-cd.yaml`.
 - Credential đến từ Secret `argocd-notifications-secret`, do External Secrets dựng từ chart `svp-cluster` (`externalSecrets.argocdNotifications`,
   bật ở `svp-cluster.yaml` cạnh file đó), nên chart Argo CD không tạo Secret nào:
   - GitHub App `svp-argocd-notifier`: Commit statuses read và write chỉ trên svp-gitops, không gì khác;
@@ -394,8 +411,14 @@ flowchart LR
   security group của node do Terraform tạo đúng nguyên văn, nên EC2NodeClass chỉ cần `karpenter.clusterName` (mẫu
   `platforms/eks/svp-cluster.values.tpl`); hợp đồng `cluster` không thêm khoá.
 - **Replica và lịch.** Hai replica, PodDisruptionBudget `maxUnavailable: 1` và lịch của chart: một replica mỗi node và mỗi zone, không bao
-  giờ trên node do chính Karpenter quản (nodeAffinity `karpenter.sh/nodepool` không tồn tại). Request bằng limit, 1 CPU và 1 Gi mỗi replica,
-  theo hướng dẫn cài; cỡ nhóm node hệ thống tính trên số này.
+  giờ trên node do chính Karpenter quản (nodeAffinity `karpenter.sh/nodepool` không tồn tại).
+- **Resource.** Mỗi replica request 250m CPU, limit 1 CPU; memory 1 Gi cả request lẫn limit
+  (`base/karpenter.yaml`). Hướng dẫn cài đặt request bằng limit; ở đây request CPU thấp hơn vì controller dùng xa
+  dưới 1 CPU, còn request 1 CPU mỗi replica lấp gần hết CPU của node hệ thống, không còn chỗ cho DaemonSet của
+  add-on (agent GuardDuty). Cái giá: lúc scale gấp (nhiều NodeClaim, gián đoạn Spot) controller chỉ chắc có 250m,
+  phần tới limit 1 CPU lấy từ CPU rảnh của node. Memory giữ request bằng limit vì không nén được. Cỡ nhóm node hệ
+  thống không tính trên số này: phép kiểm node `system` (`deploy/ci/system-node-check.sh` của repo code,
+  `gitops-check.sh` gọi) giữ tổng request không nhường được của mỗi node trong allocatable của loại máy.
 - **NodePool theo env.** `platforms/eks/svp-cluster.yaml` giữ NodePool đầy đủ của prd, chuẩn của nền tảng: `karpenter.enabled`, alias AMI,
   `terminationGracePeriod`, capacity type, `limits` và ngân sách disruption. `envs/stg/svp-cluster.yaml` chỉ giữ phần stg giảm (chi phí,
   khác biệt stg/prd được phép); prd không có overlay. Lớp nền tảng đủ giá trị nên chart render được mà không cần overlay env, như
