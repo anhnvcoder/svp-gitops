@@ -41,7 +41,7 @@
       "wave": 0,
       "repo": "oci://docker.io/envoyproxy",
       "chart": "gateway-helm",
-      "version": "1.9.3",
+      "version": "1.10.0",
       "values": "base/envoy-gateway.yaml"
     },
     {
