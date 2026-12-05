@@ -191,7 +191,9 @@ Chi tiết thêm:
   - sync của commit mới để root vẫn `Degraded`: commit mới nhận `failure`, không kẹt ở `pending`;
   - commit không đổi render của chính root (`base/`, `platforms/`, `argocd/apps/`, env khác): root dời tới nó mà không
     sync, các con sync nó. Root lắc `Degraded` rồi `Healthy` thì commit đó nhận `failure` rồi `success`; root giữ
-    `Healthy` suốt thì commit đó không có status nào, và promote prd từ chối nó;
+    `Healthy` suốt thì commit đó không có status nào, và promote prd từ chối nó. Còn một khe vài giây: root đã dời tới
+    commit mà các con chưa xét nó; root lắc `Progressing` rồi `Healthy` đúng lúc đó (rollout của commit trước vừa xong)
+    thì commit nhận `success` trước khi con nào xét nó. Status sau sửa lại; khe chỉ đáng kể khi promote prd đọc đúng lúc đó;
   - root vừa `Healthy` đúng lúc thấy commit kế, trước khi sync commit đó: root chưa `Synced`, nên commit chưa sync
     không nhận `success`.
 
@@ -416,9 +418,11 @@ flowchart LR
   (`base/karpenter.yaml`). Hướng dẫn cài đặt request bằng limit; ở đây request CPU thấp hơn vì controller dùng xa
   dưới 1 CPU, còn request 1 CPU mỗi replica lấp gần hết CPU của node hệ thống, không còn chỗ cho DaemonSet của
   add-on (agent GuardDuty). Cái giá: lúc scale gấp (nhiều NodeClaim, gián đoạn Spot) controller chỉ chắc có 250m,
-  phần tới limit 1 CPU lấy từ CPU rảnh của node. Memory giữ request bằng limit vì không nén được. Cỡ nhóm node hệ
-  thống không tính trên số này: phép kiểm node `system` (`deploy/ci/system-node-check.sh` của repo code,
-  `gitops-check.sh` gọi) giữ tổng request không nhường được của mỗi node trong allocatable của loại máy.
+  phần tới limit 1 CPU lấy từ CPU rảnh của node. Request CPU dưới limit còn đổi QoS của pod từ Guaranteed thành
+  Burstable: `oom_score_adj` của controller lên khoảng 870, nên khi node hết memory nó không còn bị OOM killer chọn
+  sau cùng. Rủi ro thấp: memory của node hệ thống chỉ ở mức 37–40 %. Memory giữ request bằng limit vì không nén được.
+  Cỡ nhóm node hệ thống không tính trên số này: phép kiểm node `system` (`deploy/ci/system-node-check.sh` của repo
+  code, `gitops-check.sh` gọi) giữ tổng request không nhường được của mỗi node trong allocatable của loại máy.
 - **NodePool theo env.** `platforms/eks/svp-cluster.yaml` giữ NodePool đầy đủ của prd, chuẩn của nền tảng: `karpenter.enabled`, alias AMI,
   `terminationGracePeriod`, capacity type, `limits` và ngân sách disruption. `envs/stg/svp-cluster.yaml` chỉ giữ phần stg giảm (chi phí,
   khác biệt stg/prd được phép); prd không có overlay. Lớp nền tảng đủ giá trị nên chart render được mà không cần overlay env, như
