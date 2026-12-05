@@ -16,10 +16,12 @@ serviceAccount:
 # per zone, never on a node Karpenter itself manages (nodeAffinity on karpenter.sh/nodepool), so the controller runs on
 # the on-demand system node group and a consolidation never evicts the controller deciding it.
 
-# Requests equal limits, as the install guide sizes the controller: the system node group is sized on this request.
+# CPU request below the install guide's (request = limit): it covers the measured use with a wide margin, so the system
+# nodes keep room for every add-on DaemonSet, and the limit of 1 CPU stays for bursts (many NodeClaims, Spot
+# interruptions). Memory keeps request = limit: it cannot be compressed, so a pod over its request risks eviction.
 controller:
   resources:
-    requests: {cpu: "1", memory: 1Gi}
+    requests: {cpu: 250m, memory: 1Gi}
     limits: {cpu: "1", memory: 1Gi}
   # By digest (multi-arch index: linux/amd64 and linux/arm64), the chart's own tag beside it for the reader: a tag can
   # be pushed again to other content, a digest cannot. The chart renders repository:tag@digest when digest is set, so
