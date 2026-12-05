@@ -289,7 +289,7 @@
         "ghcr.io/kyverno/**"
       ],
       "prBodyNotes": [
-        "Kyverno changed: run make drill-k8s-supplychain in the code repository before merging. Policy svp-images is an ImageValidatingPolicy, and the health check of Argo CD (base/argo-cd.yaml) reads its status.conditionStatus.ready; check both still hold in the new version."
+        "Kyverno changed: run make drill-k8s-supplychain in the code repository before merging. The image policies (svp-images-sig, svp-images-vuln, and svp-images-prov where an env requires provenance) are ImageValidatingPolicies, each with its own webhook, and the health check of Argo CD (base/argo-cd.yaml) reads status.conditionStatus.ready of each; check both still hold in the new version."
       ]
     },
     {

@@ -152,8 +152,8 @@ StatefulSet, `Reconciled` từ lần reconcile gần nhất của resource. Mộ
 ### Health của ImageValidatingPolicy
 
 Argo CD v3.5.5 chỉ có health check cho `kyverno.io/Policy` của Kyverno, nên Application `svp-policy` (wave 3) sẽ Healthy ngay khi
-ImageValidatingPolicy của nó được apply, trước khi Kyverno biên dịch nó và đăng ký webhook, và các service (wave 7) có thể bắt đầu trước
-khi có pod nào của `svp` bị kiểm (`deploy/k8s/install.sh` đợi cùng điều đó trên đường dev). Kyverno v1.19.1 đặt
+các ImageValidatingPolicy của nó được apply, trước khi Kyverno biên dịch chúng và đăng ký webhook, và các service (wave 7) có thể bắt đầu
+trước khi có pod nào của `svp` bị kiểm (`deploy/k8s/install.sh` đợi cùng điều đó trên đường dev). Kyverno v1.19.1 đặt
 `status.conditionStatus.ready` khi mọi condition là True (`WebhookConfigured`: policy đã ở trong webhook; `RBACPermissionsGranted`). Một
 ImageValidatingPolicy là:
 
@@ -705,8 +705,15 @@ Helm thay một danh sách cả khối, nên danh sách này là danh sách plug
 
 Kyverno (chart `kyverno` của `kyverno.github.io/kyverno/`), release `kyverno` ở namespace `kyverno`, wave 2 của `argocd/apps/components.json`:
 admission controller, cái kiểm chữ ký và attestation `vuln` của mọi image mà pod của namespace `svp` chạy, reports controller (PolicyReport
-của chế độ Audit trên đường dev), và CRD. Chính policy, ImageValidatingPolicy `svp-images`, là chart `deploy/helm/svp-policy` (wave 3), trước
-mọi pod của `svp` (wave 7).
+của chế độ Audit trên đường dev), và CRD. Chính các policy là chart `deploy/helm/svp-policy` (wave 3), trước mọi pod của `svp` (wave 7):
+ba ImageValidatingPolicy chung tiền tố `svp-images`, mỗi cái một phép kiểm với webhook riêng, và API server gọi các webhook đó song song:
+
+- `svp-images-sig`: mọi image của pod là `<tên>[:<tag>]@sha256:<digest>` của một nguồn phát hành, có chữ ký keyless của workflow nguồn đó.
+- `svp-images-vuln`: attestation `vuln` ký bởi workflow nguồn, đủ hai nền tảng, không lỗ hổng CRITICAL, bản quét chưa quá hạn.
+- `svp-images-prov`: build provenance, chỉ khi env bật `imageVerification.requireProvenance`.
+
+Một pod hỏng nhiều phép bị từ chối với message của policy nào trả lời trước. Lý do tách thay vì một policy:
+[ADR-0090](https://github.com/anhnvcoder/svp-backend/blob/main/docs/adr/0090-image-policy-split.md) của repo code.
 
 Mọi pod của chart đạt Pod Security `restricted` (non-root uid 65534, root filesystem chỉ đọc, drop ALL, seccomp `RuntimeDefault`, không host
 namespace, chỉ volume `emptyDir` và projected token), mà namespace `kyverno` áp: chart `svp-cluster` (wave 1) tạo nó với nhãn đó và
@@ -717,9 +724,9 @@ Sigstore, và trên `eks` thêm tới CIDR của VPC, nơi private DNS của cá
 
 Trên `eks`, `platforms/eks/kyverno.yaml` chạy admission controller 3 replica, PodDisruptionBudget `maxUnavailable: 1` (mặc định
 `minAvailable: 1` của chart cho phép mất hai trong ba) và `topologySpreadConstraints` theo `topology.kubernetes.io/zone` (`maxSkew: 1`,
-`ScheduleAnyway`), trước anti-affinity ưu tiên theo hostname của chart. Webhook của policy fail-closed cho `svp`, nên mất node hay zone của một
-replica duy nhất là dừng mọi pod mới ở đó (mục dưới). Reports controller giữ một replica: nó không nằm trên đường admission. k3d giữ một replica
-của `base/` (máy 16 GB).
+`ScheduleAnyway`), trước anti-affinity ưu tiên theo hostname của chart. Webhook của các policy fail-closed cho `svp`, nên mất node hay zone
+của một replica duy nhất là dừng mọi pod mới ở đó (mục dưới). Reports controller giữ một replica: nó không nằm trên đường admission.
+k3d giữ một replica của `base/` (máy 16 GB).
 
 ### Image qua ECR trên EKS
 
@@ -729,10 +736,10 @@ của chart `svp-policy`:
 - `registryMirror.rules`: policy `svp-registry-mirror` (`MutatingPolicy`) đổi image của mọi container của mọi Pod lúc CREATE, trừ namespace
   `kyverno`, theo tiền tố dài nhất trước. `ghcr.io/anhnvcoder/` về repo cùng tên (image phát hành); `ghcr.io/`, `docker.io/`, `quay.io/`,
   `registry.k8s.io/`, `public.ecr.aws/` về tiền tố pull-through cache `ghcr/`, `docker-hub/`, `quay/`, `k8s/`, `ecr-public/`. Webhook của nó
-  `failurePolicy: Ignore`: Kyverno down thì pod kéo thẳng upstream qua NAT, còn namespace `svp` vẫn bị `svp-images` chặn (mục dưới).
+  `failurePolicy: Ignore`: Kyverno down thì pod kéo thẳng upstream qua NAT, còn namespace `svp` vẫn bị `svp-images-*` chặn (mục dưới).
   k3d để `rules` rỗng: chart không render policy này.
-- `releaseRegistry`: `svp-images` khớp image phát hành ở ECR thay GHCR; chữ ký và attestation đọc ở chính ECR (CI chép chúng cùng digest), với
-  identity của nguồn không đổi. `sources.json` của chart vẫn nêu GHCR, nên CI, promote và script đọc nó như cũ.
+- `releaseRegistry`: các policy `svp-images-*` khớp image phát hành ở ECR thay GHCR; chữ ký và attestation đọc ở chính ECR (CI chép
+  chúng cùng digest), với identity của nguồn không đổi. `sources.json` của chart vẫn nêu GHCR, nên CI, promote và script đọc nó như cũ.
 - `registryCredentials.providers: [amazon]`: admission controller đăng nhập ECR bằng EKS Pod Identity của nó (ServiceAccount
   `kyverno-admission-controller`, chỉ đọc repo phát hành).
 
@@ -742,13 +749,13 @@ của upstream, nên `pin_check` và Renovate không đổi.
 
 ### Kyverno down
 
-Kyverno down và policy ở Enforce (đường GitOps): webhook của policy fail-closed, nên không pod mới nào của `svp` khởi động (một lần KEDA scale
-out, một restart, một rollout), còn pod đang chạy tiếp tục chạy: API server nhận một pod một lần, khi nó được tạo, nên `k3d cluster start` đưa
-các pod nó đã có trở lại mà không hỏi Kyverno. Mọi namespace khác không bao giờ tới webhook đó.
+Kyverno down và các policy ở Enforce (đường GitOps): webhook của chúng fail-closed, nên không pod mới nào của `svp` khởi động (một lần KEDA
+scale out, một restart, một rollout), còn pod đang chạy tiếp tục chạy: API server nhận một pod một lần, khi nó được tạo, nên
+`k3d cluster start` đưa các pod nó đã có trở lại mà không hỏi Kyverno. Mọi namespace khác không bao giờ tới các webhook đó.
 
 Một Kyverno bị dừng có chủ đích thì không phải down theo nghĩa đó: khi admission controller của nó dừng trong lúc Deployment của nó đòi 0
 replica (scale về 0) hay đang bị xoá, nó xoá mọi webhook configuration của nó (`IsGoingDown`, `pkg/utils/runtime/utils.go` của v1.19.1), và
-mọi pod được nhận không kiểm cho tới khi nó khởi động lại; nên ai được scale hay xoá Deployment trong namespace `kyverno` có thể tắt policy.
+mọi pod được nhận không kiểm tới khi nó khởi động lại; nên ai được scale hay xoá Deployment ở namespace `kyverno` có thể tắt các policy.
 
 ### Cache kết quả xác minh
 

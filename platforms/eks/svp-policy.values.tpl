@@ -1,6 +1,7 @@
 # Platform eks, from value cluster (the bootstrap's, never in git): every image a pod names is pulled from the account's
 # private ECR registry. Release images run from their own repositories there, copied by CI with their signatures and
-# attestations, which policy svp-images reads in place; third-party images come through ECR's pull-through cache.
+# attestations, which the image policies (svp-images-*) read in place; third-party images come through ECR's
+# pull-through cache.
 {{- $ecr := .Values.cluster.ecrRegistry }}
 registryMirror:
   rules:
