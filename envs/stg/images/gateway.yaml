@@ -4,5 +4,5 @@
 # envs/stg/gateway.yaml when there is one.
 image:
   repository: ghcr.io/anhnvcoder/svp-backend/gateway
-  tag: "56e514ccf10b"
-  digest: "sha256:7991fbe67dfbbb4ef386145a4d9071cbacc851fccb9f7ef56f0dd1f60d6b698e"
+  tag: "fede4081609f"
+  digest: "sha256:fce024416bf6836319371045ff16a340a7a8720dd278900da21c014a0795d82b"
