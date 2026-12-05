@@ -4,5 +4,5 @@
 # envs/stg/feed-service.yaml when there is one.
 image:
   repository: ghcr.io/anhnvcoder/svp-backend/feed-service
-  tag: "6c9422fb82aa"
-  digest: "sha256:4badf42bbbe952217deb89d4d3a8f0686f1427ba2f7baf901f505319b34d7481"
+  tag: "56e514ccf10b"
+  digest: "sha256:8e0ab8514c648c5faf851b47d29ae0a7893bf3e37c3f11d03a2a11f7be4cd97c"
