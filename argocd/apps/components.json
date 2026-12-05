@@ -99,7 +99,7 @@
       "wave": 3,
       "repo": "https://kedacore.github.io/charts",
       "chart": "keda",
-      "version": "2.21.0",
+      "version": "2.21.1",
       "values": "base/keda.yaml"
     },
     {
