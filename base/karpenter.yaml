@@ -17,8 +17,9 @@ serviceAccount:
 # the on-demand system node group and a consolidation never evicts the controller deciding it.
 
 # CPU request below the install guide's (request = limit): it covers the measured use with a wide margin, so the system
-# nodes keep room for every add-on DaemonSet, and the limit of 1 CPU stays for bursts (many NodeClaims, Spot
-# interruptions). Memory keeps request = limit: it cannot be compressed, so a pod over its request risks eviction.
+# nodes keep room for every add-on DaemonSet; the limit of 1 CPU stays for bursts (many NodeClaims, Spot interruptions).
+# The cost: the pod is Burstable, not Guaranteed, so a node out of memory no longer OOM-kills the controller last.
+# Memory keeps request = limit: it cannot be compressed, so a pod over its request risks eviction.
 controller:
   resources:
     requests: {cpu: 250m, memory: 1Gi}
