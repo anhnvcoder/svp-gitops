@@ -4,5 +4,5 @@
 # envs/stg/media-worker.yaml when there is one.
 image:
   repository: ghcr.io/anhnvcoder/svp-backend/media-worker
-  tag: "4cc5996926a2"
-  digest: "sha256:41b19a817b8359f844eded3dbcd0ad90104ce2d6444ee160f35fc436ff65266b"
+  tag: "6c9422fb82aa"
+  digest: "sha256:626dd0f384ca13db356adbbbcdaaceb9ce4e858fa552042662db8040fbf13e3c"

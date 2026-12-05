@@ -4,5 +4,5 @@
 # envs/stg/user-service.yaml when there is one.
 image:
   repository: ghcr.io/anhnvcoder/svp-backend/user-service
-  tag: "4cc5996926a2"
-  digest: "sha256:0a5ff00d76bb2a4a9b32a6576cdf19c009fe97bb9b42fa53342c111cd04318c8"
+  tag: "6c9422fb82aa"
+  digest: "sha256:bfc9e2cadf19f3f8ecc00837ea7dc1c077fe10c9ed1a8114ea65ead166ad5fe7"
