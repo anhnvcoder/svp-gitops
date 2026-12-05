@@ -1,7 +1,7 @@
-# Kyverno v1.19.1 (chart https://kyverno.github.io/kyverno/ kyverno 3.9.1), release kyverno in namespace kyverno, wave 2
-# of argocd/apps/components.json: the admission controller, which verifies the signature and the vuln attestation of
-# every image a pod of namespace svp runs, the reports controller, and the CRDs. The policy itself is chart
-# deploy/helm/svp-policy (wave 3).
+# Kyverno (chart kyverno of https://kyverno.github.io/kyverno/, its version in argocd/apps/components.json, where
+# Renovate raises it), release kyverno in namespace kyverno, wave 2 there: the admission controller, which verifies the
+# signature, vuln attestation and, where an env enables it, build provenance of every image a pod of namespace svp runs,
+# the reports controller, and the CRDs. Policies per check (svp-images-sig, -vuln, -prov): chart svp-policy (wave 3).
 
 # Design notes: docs/components.md.
 
@@ -10,9 +10,9 @@
 # server; TCP 443 to public addresses only, for GHCR and Sigstore's TUF). Requests and limits stay the chart's:
 # admission controller 100m/128Mi, limit 384Mi; reports controller 100m/64Mi, limit 128Mi.
 
-# Kyverno down and the policy in Enforce (GitOps path): the policy's webhook fails closed, so no new pod of svp starts
+# Kyverno down and the policies in Enforce (GitOps path): their webhooks fail closed, so no new pod of svp starts
 # (a KEDA scale-out, a restart, a rollout), while pods already running keep running. Every other namespace never
-# reaches that webhook.
+# reaches those webhooks.
 
 # A Kyverno stopped on purpose is not down in that sense: when its admission controller stops while its Deployment asks
 # for 0 replicas or is being deleted, it deletes all its webhook configurations and every pod is admitted unchecked, so
@@ -41,12 +41,12 @@ admissionController:
     image:
       registry: ghcr.io
       repository: kyverno/kyvernopre
-      tag: v1.19.1@sha256:c25c47461f06f2845a48c319ae86fbbc1730a7b9ed5b701889c9dc1f9ee94b09
+      tag: v1.19.2@sha256:27f3cc52e628559b56d08363b85316819802086c9808606914f7805a244148f4
   container:
     image:
       registry: ghcr.io
       repository: kyverno/kyverno
-      tag: v1.19.1@sha256:b31d8511ae5fd6010e2a01ea72ebae08eb82fa51d91af14a1d9fe989949b4edb
+      tag: v1.19.2@sha256:c8c4dd09e720d2cd7fd24ca73ac28e46651001372f988e0cba3f2f612f04b955
     extraArgs:
       # Budget of the cache of verification results (60 minutes per result): at the default of 1000 no vuln payload
       # (two trivy reports, kilobytes) is kept and every new pod reaches TUF and GHCR again. It also sizes ristretto's
@@ -63,7 +63,7 @@ reportsController:
     svp-kube-api: allow
   rbac:
     # Instead of ClusterRole view in every namespace: the controller watches the kinds its policies match to keep their
-    # PolicyReports, and the one policy matches pods.
+    # PolicyReports, and the image policies match pods.
     createViewRoleBinding: false
     clusterRole:
       extraResources:
@@ -73,7 +73,7 @@ reportsController:
   image:
     registry: ghcr.io
     repository: kyverno/reports-controller
-    tag: v1.19.1@sha256:c0eee97b9b44a0dd35805d56b358fa52548480f79d4944602b9609538eccd64c
+    tag: v1.19.2@sha256:5fb6d3e738050dbce84f60ecabaede7665fbe0578d07c1e8c912443b035e79c3
 
 # Neither mutate-existing/generate (background controller) nor cleanup policies are used: only the admission controller
 # and the reports controller run.
@@ -91,15 +91,16 @@ crds:
     image:
       registry: ghcr.io
       repository: kyverno/kyverno-cli
-      tag: v1.19.1@sha256:ced7b2be0b04250cabfe695f15307f69eb715fe23234816388af4f3812915b2a
+      tag: v1.19.2@sha256:322ec5044d600930cb3af0e56dc33154a2d1d1fba58f4cadad3f47be7e78b11c
 
 # The chart's test pods (run only by `helm test`, but rendered by helm template, which the digest check reads). The
-# readiness checker is published under latest and commit tags only; this is the digest latest pointed to for v1.19.1.
+# readiness checker is published under latest and commit tags only, and the chart runs latest; this is the digest
+# latest pointed to when the other images moved to their version.
 test:
   image:
     registry: ghcr.io
     repository: kyverno/readiness-checker
-    tag: latest@sha256:8dab9b157f3b14b2e406fbb8659efc47637f92d9d9704aaaa8b9c9a58f272da3
+    tag: latest@sha256:02a47c5889c3b1d9919435a17867965770d961800f98954b83d9ec49d4dd77dd
 
 # A pre-delete hook that removes Kyverno's webhook configurations when the release is uninstalled. Off: Kyverno is never
 # uninstalled from a running cluster here (make k8s-down deletes the cluster), and the hook would be one more image.

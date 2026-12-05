@@ -183,7 +183,7 @@ và ở Amazon EKS (`eks`); prd chỉ chạy trên `eks`. Khác biệt giữa ha
   (`externalPeers` của `svp-service`: subnet database cổng 5432
   tới RDS, 9096 tới MSK, 6379 tới ElastiCache, dải S3 của region cổng 443, agent Pod Identity `169.254.170.23` cổng 80; Collector, Job init
   và `svp-ops` tới MSK, ElastiCache theo cùng CIDR), image qua ECR của account (`svp-policy.values.tpl`: policy `svp-registry-mirror` đổi
-  image của mọi pod, `svp-images` đọc chữ ký ở ECR, Kyverno đăng nhập bằng Pod Identity), telemetry vào dịch vụ managed của account
+  image của mọi pod, `svp-images-*` đọc chữ ký, attestation ở ECR bằng Pod Identity của Kyverno), telemetry vào dịch vụ managed của account
   (Prometheus chế độ agent ghi vào AMP, Collector gửi log tới CloudWatch Logs và trace tới X-Ray bằng file đích `k8s-eks.yaml`, luật và
   cảnh báo lên AMP qua ACK rồi tới SNS, dashboard lên Amazon Managed Grafana qua Grafana Operator khi env có AMG,
   canary hỏi AMP bằng SigV4; sơ đồ ở
